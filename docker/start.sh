@@ -14,5 +14,7 @@ if ! grep -q '^APP_KEY=[^[:space:]]' .env; then
     php artisan key:generate --force
 fi
 php artisan migrate --force
+php artisan config:clear
+php artisan route:cache
 chown -R www-data:www-data storage bootstrap/cache
 exec php-fpm
