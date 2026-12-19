@@ -16,20 +16,28 @@ class FileController extends Controller
 
         $user = $request->user();
         $file = $request->file('file');
-        $path = $file->store("users/{$user->id}", 'local');
-        abort_if($path === false, 500, 'Ошибка сохранения файла.');
+        $hash = hash_file('sha256', $file->getPathname());
+        abort_if($hash == false, 500, 'Ошибка сохранения файла.');
+        $hash .= sha1($file->getClientOriginalName());
 
+        $path = "users/{$user->id}/{$hash}.{$file->extension()}";
+        if ($exist = $user->files()->where('hash', $hash)->first()){
+            return response()->json($exist, 409);
+        }
+
+        $disk = Storage::disk('local');
+        $disk->putFileAs(dirname($path), $file, basename($path));
         try {
             $record = $user->files()->create([
                 'path'          => $path,
+                'hash'          => $hash,
                 'original_name' => $file->getClientOriginalName(),
                 'mime_type'     => $file->getMimeType(),
                 'size'          => $file->getSize(),
             ]);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
-
-            throw $exception;
+            abort(500, 'Ошибка сохранения файла.');
         }
 
         return response()->json($record, 201);

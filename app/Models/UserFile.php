@@ -11,10 +11,12 @@ class UserFile extends Model
         'original_name',
         'mime_type',
         'size',
+        'hash',
     ];
 
     protected $hidden = [
         'path',
+        'hash',
     ];
 
     public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo

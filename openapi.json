@@ -189,7 +189,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Сохранено",
+                        "description": "Изображение сохранено",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -200,6 +200,16 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "409": {
+                        "description": "Пользователь уже загрузил файл с тем же содержимым. Возвращает данные о ранее загруженном изображении",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/File"
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "$ref": "#/components/responses/Validation"
