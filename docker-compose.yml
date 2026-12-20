@@ -3,7 +3,7 @@ services:
         build: .
         volumes:
             - .:/var/www
-        environment:
+        environment: &app-environment
             DB_CONNECTION: ${DB_CONNECTION:-pgsql}
             DB_HOST: db
             DB_PORT: "5432"
@@ -14,11 +14,35 @@ services:
             db:
                 condition: service_healthy
         healthcheck:
-            test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+            test: [ "CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);" ]
             interval: 3s
             timeout: 3s
             start_period: 10m
             retries: 5
+
+    scheduler:
+        build: .
+        command: php artisan schedule:work
+        user: www-data
+        volumes:
+            - .:/var/www
+        environment: *app-environment
+        depends_on:
+            app:
+                condition: service_healthy
+        restart: unless-stopped
+
+    worker:
+        build: .
+        command: php artisan queue:work --sleep=1 --tries=3
+        user: www-data
+        volumes:
+            - .:/var/www
+        environment: *app-environment
+        depends_on:
+            app:
+                condition: service_healthy
+        restart: unless-stopped
 
     webserver:
         image: nginx:alpine
@@ -43,7 +67,7 @@ services:
         volumes:
             - pgdata:/var/lib/postgresql/data
         healthcheck:
-            test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+            test: [ "CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"' ]
             interval: 3s
             timeout: 3s
             retries: 30
